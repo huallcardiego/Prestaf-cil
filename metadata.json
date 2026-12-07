@@ -1,0 +1,6 @@
+{
+  "name": "Prestafácil",
+  "description": "Gestión integral de préstamos para pequeños comerciantes y emprendedores con seguimiento de pagos, recordatorios automáticos y análisis de riesgo financiero.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

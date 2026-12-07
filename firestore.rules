@@ -1,0 +1,226 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidNumber(val) {
+      return val is int || val is float;
+    }
+
+    function isValidBorrower(data, userId) {
+      return data.userId == userId &&
+             data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 80 &&
+             data.businessName is string && data.businessName.size() >= 2 && data.businessName.size() <= 80 &&
+             data.businessSector in ['COMERCIO', 'ALIMENTOS', 'SERVICIOS', 'MANUFACTURA', 'TECNOLOGIA', 'OTRO'] &&
+             data.phone is string && data.phone.size() >= 6 && data.phone.size() <= 25 &&
+             (!('documentIdNumber' in data) || (data.documentIdNumber is string && data.documentIdNumber.size() <= 30)) &&
+             (!('address' in data) || (data.address is string && data.address.size() <= 140)) &&
+             isValidNumber(data.monthlyRevenue) && data.monthlyRevenue >= 0 && data.monthlyRevenue <= 100000000 &&
+             isValidNumber(data.monthlyExpenses) && data.monthlyExpenses >= 0 && data.monthlyExpenses <= 100000000 &&
+             data.yearsInBusiness is int && data.yearsInBusiness >= 0 && data.yearsInBusiness <= 80 &&
+             data.hasGuarantor is bool &&
+             (!('notes' in data) || (data.notes is string && data.notes.size() <= 300)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidLoan(data, userId) {
+      return data.userId == userId &&
+             isValidId(data.borrowerId) &&
+             data.borrowerName is string && data.borrowerName.size() >= 2 && data.borrowerName.size() <= 80 &&
+             data.businessName is string && data.businessName.size() >= 2 && data.businessName.size() <= 80 &&
+             isValidNumber(data.principalAmount) && data.principalAmount > 0 && data.principalAmount <= 10000000 &&
+             isValidNumber(data.interestRatePercent) && data.interestRatePercent >= 0 && data.interestRatePercent <= 200 &&
+             data.frequency in ['DIARIO', 'SEMANAL', 'QUINCENAL', 'MENSUAL'] &&
+             data.termCount is int && data.termCount >= 1 && data.termCount <= 365 &&
+             isValidNumber(data.installmentAmount) && data.installmentAmount > 0 && data.installmentAmount <= 10000000 &&
+             isValidNumber(data.totalPayable) && data.totalPayable > 0 && data.totalPayable <= 50000000 &&
+             isValidNumber(data.amountPaid) && data.amountPaid >= 0 && data.amountPaid <= data.totalPayable + 0.01 &&
+             data.paidInstallments is int && data.paidInstallments >= 0 && data.paidInstallments <= 500 &&
+             data.disbursedAtMillis is int && data.disbursedAtMillis > 0 &&
+             data.nextDueDateMillis is int && data.nextDueDateMillis > 0 &&
+             (!('collateralDescription' in data) || (data.collateralDescription is string && data.collateralDescription.size() <= 160)) &&
+             (!('purpose' in data) || (data.purpose is string && data.purpose.size() <= 120)) &&
+             data.status in ['ACTIVO', 'POR_VENCER', 'MOROSO', 'PAGADO', 'REESTRUCTURADO'] &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidPayment(data, userId) {
+      return data.userId == userId &&
+             isValidId(data.loanId) &&
+             isValidId(data.borrowerId) &&
+             data.borrowerName is string && data.borrowerName.size() >= 2 && data.borrowerName.size() <= 80 &&
+             data.installmentNumber is int && data.installmentNumber >= 1 && data.installmentNumber <= 500 &&
+             isValidNumber(data.amount) && data.amount > 0 && data.amount <= 10000000 &&
+             data.paymentMethod in ['EFECTIVO', 'TRANSFERENCIA', 'BILLETERA_DIGITAL', 'TARJETA', 'OTRO'] &&
+             data.paidOnTime is bool &&
+             data.daysLate is int && data.daysLate >= 0 && data.daysLate <= 3650 &&
+             data.paidAtMillis is int && data.paidAtMillis > 0 &&
+             (!('note' in data) || (data.note is string && data.note.size() <= 200)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidAlert(data, userId) {
+      return data.userId == userId &&
+             isValidId(data.loanId) &&
+             isValidId(data.borrowerId) &&
+             data.borrowerName is string && data.borrowerName.size() >= 2 && data.borrowerName.size() <= 80 &&
+             data.alertType in ['PROXIMO_VENCIMIENTO', 'VENCE_HOY', 'MORA_ACTIVA', 'RIESGO_ALTO'] &&
+             data.channel in ['NOTIFICACION_PUSH', 'WHATSAPP_LISTO', 'RECORDATORIO_INTERNO'] &&
+             data.title is string && data.title.size() >= 2 && data.title.size() <= 120 &&
+             data.message is string && data.message.size() >= 2 && data.message.size() <= 300 &&
+             data.readFlag is bool &&
+             data.createdAtMillis is int && data.createdAtMillis > 0 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId} {
+      allow get, list: if false;
+
+      match /borrowers/{borrowerId} {
+        allow get: if isOwner(userId) && isValidId(borrowerId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(borrowerId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'fullName', 'businessName', 'businessSector', 'phone',
+                           'monthlyRevenue', 'monthlyExpenses', 'yearsInBusiness', 'hasGuarantor',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'fullName', 'businessName', 'businessSector', 'phone',
+                           'documentIdNumber', 'address', 'monthlyRevenue', 'monthlyExpenses',
+                           'yearsInBusiness', 'hasGuarantor', 'notes', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidBorrower(incoming(), userId);
+        allow update: if isOwner(userId) &&
+                         isValidId(borrowerId) &&
+                         isValidBorrower(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'fullName', 'businessName', 'businessSector', 'phone',
+                           'documentIdNumber', 'address', 'monthlyRevenue', 'monthlyExpenses',
+                           'yearsInBusiness', 'hasGuarantor', 'notes', 'updatedAt'
+                         ]);
+        allow delete: if isOwner(userId) && isValidId(borrowerId);
+      }
+
+      match /loans/{loanId} {
+        allow get: if isOwner(userId) && isValidId(loanId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(loanId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'borrowerId', 'borrowerName', 'businessName',
+                           'principalAmount', 'interestRatePercent', 'frequency', 'termCount',
+                           'installmentAmount', 'totalPayable', 'amountPaid', 'paidInstallments',
+                           'disbursedAtMillis', 'nextDueDateMillis', 'status', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'borrowerId', 'borrowerName', 'businessName',
+                           'principalAmount', 'interestRatePercent', 'frequency', 'termCount',
+                           'installmentAmount', 'totalPayable', 'amountPaid', 'paidInstallments',
+                           'disbursedAtMillis', 'nextDueDateMillis', 'collateralDescription',
+                           'purpose', 'status', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidLoan(incoming(), userId) &&
+                         exists(/databases/$(database)/documents/users/$(userId)/borrowers/$(incoming().borrowerId));
+        allow update: if isOwner(userId) &&
+                         isValidId(loanId) &&
+                         existing().status != 'PAGADO' &&
+                         isValidLoan(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().borrowerId == existing().borrowerId &&
+                         incoming().createdAt == existing().createdAt &&
+                         (
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'amountPaid', 'paidInstallments', 'nextDueDateMillis', 'status', 'updatedAt'
+                           ]) ||
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'status', 'nextDueDateMillis', 'collateralDescription', 'purpose', 'updatedAt'
+                           ])
+                         );
+        allow delete: if isOwner(userId) && isValidId(loanId);
+      }
+
+      match /payments/{paymentId} {
+        allow get: if isOwner(userId) && isValidId(paymentId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(paymentId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'loanId', 'borrowerId', 'borrowerName', 'installmentNumber',
+                           'amount', 'paymentMethod', 'paidOnTime', 'daysLate', 'paidAtMillis',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'loanId', 'borrowerId', 'borrowerName', 'installmentNumber',
+                           'amount', 'paymentMethod', 'paidOnTime', 'daysLate', 'paidAtMillis',
+                           'note', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidPayment(incoming(), userId) &&
+                         exists(/databases/$(database)/documents/users/$(userId)/loans/$(incoming().loanId));
+        allow update: if isOwner(userId) &&
+                         isValidId(paymentId) &&
+                         isValidPayment(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().loanId == existing().loanId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['note', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(paymentId);
+      }
+
+      match /alerts/{alertId} {
+        allow get: if isOwner(userId) && isValidId(alertId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(alertId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'loanId', 'borrowerId', 'borrowerName',
+                           'alertType', 'channel', 'title', 'message', 'readFlag',
+                           'createdAtMillis', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'loanId', 'borrowerId', 'borrowerName',
+                           'alertType', 'channel', 'title', 'message', 'readFlag',
+                           'createdAtMillis', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidAlert(incoming(), userId);
+        allow update: if isOwner(userId) &&
+                         isValidId(alertId) &&
+                         isValidAlert(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['readFlag', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(alertId);
+      }
+    }
+  }
+}

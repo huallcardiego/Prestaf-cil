@@ -1,0 +1,356 @@
+{
+  "entities": {
+    "Borrower": {
+      "title": "Borrower",
+      "description": "Pequeño comerciante o emprendedor titular de créditos gestionados en CrediGestor.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "UID del gestor propietario autenticado."
+        },
+        "fullName": {
+          "type": "string",
+          "description": "Nombre completo del comerciante."
+        },
+        "businessName": {
+          "type": "string",
+          "description": "Nombre del negocio o emprendimiento."
+        },
+        "businessSector": {
+          "type": "string",
+          "enum": ["COMERCIO", "ALIMENTOS", "SERVICIOS", "MANUFACTURA", "TECNOLOGIA", "OTRO"],
+          "description": "Giro económico del emprendimiento."
+        },
+        "phone": {
+          "type": "string",
+          "description": "Teléfono de contacto o WhatsApp."
+        },
+        "documentIdNumber": {
+          "type": "string",
+          "description": "Documento de identidad o registro fiscal."
+        },
+        "address": {
+          "type": "string",
+          "description": "Dirección del comercio."
+        },
+        "monthlyRevenue": {
+          "type": "number",
+          "description": "Ingresos mensuales estimados del negocio."
+        },
+        "monthlyExpenses": {
+          "type": "number",
+          "description": "Egresos operativos mensuales estimados."
+        },
+        "yearsInBusiness": {
+          "type": "integer",
+          "description": "Años de antigüedad del comercio."
+        },
+        "hasGuarantor": {
+          "type": "boolean",
+          "description": "Indica si cuenta con aval o garantía."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Observaciones del gestor."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Fecha de creación asignada con FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Última actualización asignada con FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "fullName",
+        "businessName",
+        "businessSector",
+        "phone",
+        "monthlyRevenue",
+        "monthlyExpenses",
+        "yearsInBusiness",
+        "hasGuarantor",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Loan": {
+      "title": "Loan",
+      "description": "Préstamo otorgado a un pequeño comerciante con plan de cuotas y seguimiento.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "UID del gestor propietario autenticado."
+        },
+        "borrowerId": {
+          "type": "string",
+          "description": "ID del documento Borrower asociado."
+        },
+        "borrowerName": {
+          "type": "string",
+          "description": "Nombre del comerciante denormalizado."
+        },
+        "businessName": {
+          "type": "string",
+          "description": "Nombre del comercio denormalizado."
+        },
+        "principalAmount": {
+          "type": "number",
+          "description": "Capital desembolsado."
+        },
+        "interestRatePercent": {
+          "type": "number",
+          "description": "Tasa de interés total del período en porcentaje."
+        },
+        "frequency": {
+          "type": "string",
+          "enum": ["DIARIO", "SEMANAL", "QUINCENAL", "MENSUAL"],
+          "description": "Frecuencia de cobro de cuotas."
+        },
+        "termCount": {
+          "type": "integer",
+          "description": "Número total de cuotas pactadas."
+        },
+        "installmentAmount": {
+          "type": "number",
+          "description": "Monto de cada cuota."
+        },
+        "totalPayable": {
+          "type": "number",
+          "description": "Monto total a recuperar (capital + interés)."
+        },
+        "amountPaid": {
+          "type": "number",
+          "description": "Monto acumulado pagado hasta la fecha."
+        },
+        "paidInstallments": {
+          "type": "integer",
+          "description": "Cantidad de cuotas cubiertas."
+        },
+        "disbursedAtMillis": {
+          "type": "integer",
+          "description": "Timestamp en milisegundos del desembolso."
+        },
+        "nextDueDateMillis": {
+          "type": "integer",
+          "description": "Timestamp en milisegundos del próximo vencimiento."
+        },
+        "collateralDescription": {
+          "type": "string",
+          "description": "Descripción de garantía o respaldo."
+        },
+        "purpose": {
+          "type": "string",
+          "description": "Destino del crédito (capital de trabajo, inventario, equipo)."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["ACTIVO", "POR_VENCER", "MOROSO", "PAGADO", "REESTRUCTURADO"],
+          "description": "Estado actual del préstamo."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Fecha de creación asignada con FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Última actualización asignada con FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "borrowerId",
+        "borrowerName",
+        "businessName",
+        "principalAmount",
+        "interestRatePercent",
+        "frequency",
+        "termCount",
+        "installmentAmount",
+        "totalPayable",
+        "amountPaid",
+        "paidInstallments",
+        "disbursedAtMillis",
+        "nextDueDateMillis",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LoanPayment": {
+      "title": "LoanPayment",
+      "description": "Registro individual de pago o abono realizado a un préstamo.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "UID del gestor propietario."
+        },
+        "loanId": {
+          "type": "string",
+          "description": "ID del préstamo al que corresponde el pago."
+        },
+        "borrowerId": {
+          "type": "string",
+          "description": "ID del comerciante."
+        },
+        "borrowerName": {
+          "type": "string",
+          "description": "Nombre del comerciante."
+        },
+        "installmentNumber": {
+          "type": "integer",
+          "description": "Número correlativo del abono."
+        },
+        "amount": {
+          "type": "number",
+          "description": "Monto abonado."
+        },
+        "paymentMethod": {
+          "type": "string",
+          "enum": ["EFECTIVO", "TRANSFERENCIA", "BILLETERA_DIGITAL", "TARJETA", "OTRO"],
+          "description": "Medio de pago utilizado."
+        },
+        "paidOnTime": {
+          "type": "boolean",
+          "description": "Indica si el pago fue puntual respecto a la fecha de vencimiento."
+        },
+        "daysLate": {
+          "type": "integer",
+          "description": "Días de atraso al momento del pago."
+        },
+        "paidAtMillis": {
+          "type": "integer",
+          "description": "Fecha efectiva del pago en milisegundos."
+        },
+        "note": {
+          "type": "string",
+          "description": "Nota o comprobante."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Fecha de registro con FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Última actualización con FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "loanId",
+        "borrowerId",
+        "borrowerName",
+        "installmentNumber",
+        "amount",
+        "paymentMethod",
+        "paidOnTime",
+        "daysLate",
+        "paidAtMillis",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ReminderAlert": {
+      "title": "ReminderAlert",
+      "description": "Alerta automática de vencimiento, mora o riesgo financiero generada para el gestor.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "UID del gestor propietario."
+        },
+        "loanId": {
+          "type": "string",
+          "description": "ID del préstamo relacionado."
+        },
+        "borrowerId": {
+          "type": "string",
+          "description": "ID del comerciante relacionado."
+        },
+        "borrowerName": {
+          "type": "string",
+          "description": "Nombre del comerciante."
+        },
+        "alertType": {
+          "type": "string",
+          "enum": ["PROXIMO_VENCIMIENTO", "VENCE_HOY", "MORA_ACTIVA", "RIESGO_ALTO"],
+          "description": "Tipo de alerta financiera."
+        },
+        "channel": {
+          "type": "string",
+          "enum": ["NOTIFICACION_PUSH", "WHATSAPP_LISTO", "RECORDATORIO_INTERNO"],
+          "description": "Canal de notificación."
+        },
+        "title": {
+          "type": "string",
+          "description": "Título de la alerta."
+        },
+        "message": {
+          "type": "string",
+          "description": "Mensaje descriptivo o plantilla de cobro."
+        },
+        "readFlag": {
+          "type": "boolean",
+          "description": "Indica si el gestor ya revisó la alerta."
+        },
+        "createdAtMillis": {
+          "type": "integer",
+          "description": "Timestamp local de generación."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Fecha de creación con FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Última actualización con FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "loanId",
+        "borrowerId",
+        "borrowerName",
+        "alertType",
+        "channel",
+        "title",
+        "message",
+        "readFlag",
+        "createdAtMillis",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/borrowers/{borrowerId}": {
+      "schema": { "$ref": "#/entities/Borrower" },
+      "description": "Cartera de pequeños comerciantes y emprendedores de cada gestor."
+    },
+    "/users/{userId}/loans/{loanId}": {
+      "schema": { "$ref": "#/entities/Loan" },
+      "description": "Préstamos otorgados por el gestor con estado de cuotas y vencimientos."
+    },
+    "/users/{userId}/payments/{paymentId}": {
+      "schema": { "$ref": "#/entities/LoanPayment" },
+      "description": "Historial de pagos y abonos registrados."
+    },
+    "/users/{userId}/alerts/{alertId}": {
+      "schema": { "$ref": "#/entities/ReminderAlert" },
+      "description": "Bandeja de alertas automáticas de vencimiento y riesgo."
+    }
+  }
+}
